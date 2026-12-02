@@ -1,5 +1,8 @@
 from app.constants.spacenames import ExeNames
-from app.constants.config import TIMEOUT_AFTER_STARTING_POPEN
+from app.constants.config import (
+	TIMEOUT_AFTER_STARTING_POPEN,
+	TIMEOUT_AFTER_TERMINATE_EXE
+)
 from app.constants.paths import (
 	MODE_BUS_EXE_PATH,
 	PICKIT3_EXE_PATH,
@@ -80,21 +83,18 @@ class ExeStarter:
 
 		return self.popens[exe_name]
 
-	def terminate(self, exe_name: str) -> None:
-		"""
-		Мягкое выключение экзешника. Если exe_name отсутствует
-		в словаре self.popen - выбивает ошибку KeyError.
-		"""
-		popen: Popen = self._get_popen_by_exe_name(exe_name)
-		popen.terminate()
+	def stop(self, exe_name: str) -> None:
+		popen: Popen | None = self.popens.pop(exe_name, None)
 
-	def kill(self, exe_name: str) -> None:
-		"""
-		Жесткое выключение экзешника. Если exe_name отсутствут
-		в словаре self.popen - выбивает ошибку KeyError.
-		"""
-		popen: Popen = self._get_popen_by_exe_name(exe_name)
-		popen.kill()
+		if popen is None:
+			return None
+
+		popen.terminate()
+		try:
+			popen.wait(timeout=TIMEOUT_AFTER_TERMINATE_EXE)
+		except subprocess.TimeoutExpired:
+			popen.kill()
+			popen.wait()
 
 
 # пример использования
@@ -104,10 +104,4 @@ if __name__ == "__main__":
 
 	# запускам процесс
 	starter.start(MBE)
-	# мягко выключаем
-	start.terminate(MBE)
-
-	# если процесс не завершился - убиваем.
-	if starter.is_alive(MBE):
-		start.kill(MBE)
-
+	starter.stop()

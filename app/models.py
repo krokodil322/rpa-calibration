@@ -1,57 +1,132 @@
 from app.constants.spacenames import ActionNames
+from app.core.exe_starter import ExeStarter
+from app.core.mouse_controller import MouseController
+from app.core.window_controller import WindowController
+from app.core.user_handler import UserHandler
+from app.utils.logger import Logger
 
-from dataclasses import dataclass
+from subprocess import Popen
+from dataclasses import dataclass, field
 from collections.abc import Generator
-from abc import ABC
+from typing import Any
+from abc import abstractmethod
+import uuid
+
+from pygetwindow import Win32Window
 
 
-
-class Action(ABC):
+@dataclass(kw_only=True)
+class Action:
 	"""
-	Базовый, абстрактный класс описывающий любое действие.
-	Пока что используется чисто для удобства аннотации типов.
+	Базовый класс описывающий любое действие.
+	Используется для аннотации и сокращения объема кода.
 	"""
-	pass
+	# идентификатор действия, нужен для истории
+	id: uuid.UUID = field(init=False)
+	# ожидаемый результат действия
+	expected_result: Any = field(default=None)
+
+	def __post_init__(self) -> None:
+		"""Генерирует uuid для каждого объекта действия"""
+		self.id = uuid.uuid4()
+
+	@abstractmethod
+	def execute(self, ctx: ExecutionContext) -> tuple[Any, ...]:
+		"""
+		Данный метод обязательно реализовать
+		в любой модели Действия.
+
+		Он отвечает за выполнение дейсвтия модели
+		через переданный контекст
+		"""
+		pass
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
+class AwaitClickKeyboard(Action):
+	key: str
+	title: str = ActionNames.AWAIT_CLICK_KEY_KEYBOARD
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.user_handler.await_click_key_keyboard(
+			current_action=ctx.actions_storage.current_action,
+			key=self.key
+		)
+
+	def values(self) -> tuple[str]:
+		return self.key, 
+
+
+@dataclass(slots=True)
+class ActionStorage:
+	current_win_32_obj: Win32Window | None = field(default=None)
+	current_popen: Popen | None = field(default=None)
+	current_action: Action | None = field(default=None)
+
+
+@dataclass(slots=True)
+class ExecutionContext:
+	"""
+	Модель контекста. Вещь крайне удобная, по сути,
+	дополняет полиморфизм программе.
+	"""
+	exe_starter: ExeStarter
+	mouse_controller: MouseController
+	window_controller: WindowController
+	user_handler: UserHandler
+	logger: Logger
+
+	# объект для обмена данными между шагами
+	actions_storage: ActionStorage = field(default_factory=ActionStorage)
+
+
+@dataclass(slots=True)
 class Timeout(Action):
 	value: int | float
 	title: str = ActionNames.TIMEOUT
 
-	def args(self) -> tuple[int | float]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.user_handler.timeout(tmout=self.value)
+
+	def values(self) -> tuple[int | float]:
 		return self.value, 
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class LeftMouseClickAction(Action):
 	"""
 	Левый клик мыши
 	x, y - координаты где нужно сделать левый клик мыши.
 	"""
-	x: int | None = None
-	y: int | None = None
+	x: int | None = field(default=None)
+	y: int | None = field(default=None)
 	title: str = ActionNames.LEFT_MOUSE_CLICK
 
-	def args(self) -> tuple[int, int]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.left_click(x=self.x, y=self.y)
+
+	def values(self) -> tuple[int | None, ...]:
 		return self.x, self.y
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class RightMouseClickAction:
 	"""
 	Правый клик мыши
 	x, y - координаты где нужно сделать правый клик мыши.
 	"""
-	x: int | None = None
-	y: int | None = None
+	x: int | None = field(default=None)
+	y: int | None = field(default=None)
 	title: str = ActionNames.RIGHT_MOUSE_CLICK
 
-	def args(self) -> tuple[int, int]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.right_click(x=self.x, y=self.y)
+
+	def values(self) -> tuple[int | None, ...]:
 		return self.x, self.y
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class MouseMoveAction:
 	"""
 	Перемещение курсора мыши
@@ -61,11 +136,14 @@ class MouseMoveAction:
 	y: int
 	title: str = ActionNames.MOUSE_MOVE
 
-	def args(self) -> tuple[int, int]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.move_to(x=self.x, y=self.y)
+
+	def values(self) -> tuple[int, int]:
 		return self.x, self.y
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class MouseScrollAction:
 	"""
 	Движение колесиком мыши
@@ -74,11 +152,14 @@ class MouseScrollAction:
 	value: int
 	title: str = ActionNames.MOUSE_SCROLL
 
-	def args(self) -> tuple[int]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.scroll(value=self.value)
+
+	def values(self) -> tuple[int]:
 		return self.value, 
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class WindowMoveAction:
 	"""
 	Переместить окно программы
@@ -89,21 +170,93 @@ class WindowMoveAction:
 	y: int
 	title: str = ActionNames.WINDOW_MOVE
 
-	def args(self) -> tuple[int, int]:
+	def execute(self, ctx: ExecutionContext) -> None:
+		win_32_obj: Win32Window = ctx.actions_storage.current_win_32_obj
+
+		ctx.window_controller.move_to(
+			x=self.x, 
+			y=self.y,
+			window=win_32_obj
+		)
+
+	def values(self) -> tuple[int, int]:
 		return self.x, self.y
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class ChangeWindowSizeAction:
 	row_size: int
 	col_size: int
 	title: str = ActionNames.CHANGE_WINDOW_EXE_SIZE
 
-	def args(self) -> tuple[int, int]:
-		return self.row_size, self.col_size	
+	def execute(self, ctx: ExecutionContext) -> None:
+		win_32_obj: Win32Window = ctx.actions_storage.current_win_32_obj
+
+		ctx.window_controller.resize_to(
+			row_size=self.row_size,
+			col_size=self.col_size,
+			window=win_32_obj
+		)
+
+	def values(self) -> tuple[int, int]:
+		return self.row_size, self.col_size
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
+class WriteDataAction:
+	data: str
+	interval: float = field(default=0.05)
+	title: str = ActionNames.WRITE_DATA
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.write(
+			data=self.data,
+			interval=self.interval
+		)
+
+	def values(self) -> tuple[str, float]:
+		return self.data, self.interval
+
+@dataclass(slots=True)
+class PressKeyAction:
+	key: str
+	title: str = ActionNames.PRESS_KEYS
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.press(key=self.key)
+
+	def values(self) -> tuple[str]:
+		return self.key, 
+
+
+@dataclass(slots=True)
+class PressHotkeyAction:
+	keys: tuple[str, ...]
+	title: str = ActionNames.PRESS_HOTKEY
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.mouse_controller.hotkey(*self.keys)
+
+	def values(self) -> tuple[str, ...]:
+		return self.keys
+
+
+@dataclass(slots=True)
+class AwaitUserAction:
+	title: str = ActionNames.AWAIT_USER
+
+	# потенциально, тут лучше реализовать ожидамый тип и значение команды
+	# сейчас команда - это строка "ok" захардкоженая в классе UserHandler.
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.user_handler.await_user()
+
+	def values(self) -> None:
+		"""Заглушка для полиморфизма"""
+		return None
+
+
+@dataclass(slots=True)
 class ExeStartAction:
 	"""
 	Запустить экзешник
@@ -114,11 +267,32 @@ class ExeStartAction:
 	exe_name: str
 	title: str = ActionNames.EXE_START
 
-	def args(self) -> tuple[str]:
-		return self.exe_name,
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.actions_storage.current_popen = \
+			ctx.exe_starter.start(exe_name=self.exe_name)
+		
+		ctx.actions_storage.current_win_32_obj = \
+			ctx.window_controller.get_window_with_name(
+				name=self.exe_name
+			)
+
+	def values(self) -> tuple[str]:
+		return self.exe_name, 
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
+class ExeStopAction:
+	exe_name: str
+	title: str = ActionNames.EXE_STOP
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		ctx.exe_starter.stop(exe_name=self.exe_name)
+
+	def values(self) -> tuple[str]:
+		return self.exe_name, 
+
+
+@dataclass(slots=True)
 class ActionGroup:
 	"""
 	Отвечает за хранение действий.
@@ -132,7 +306,7 @@ class ActionGroup:
 		yield from self.actions
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class Scenario:
 	"""
 	Отвечает за хранение групп действий.
@@ -147,7 +321,7 @@ class Scenario:
 		yield from self.action_groups
 
 
-@dataclass(frozen=True)
+@dataclass(slots=True)
 class ExecutionPosition:
 	"""
 	Данный класс отвечает за сохранение текущего исполняемого

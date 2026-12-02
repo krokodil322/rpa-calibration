@@ -51,5 +51,17 @@ class MouseController:
 		"""Делает скролл колесиком мыши."""
 		pg.scroll(value)
 
+	@staticmethod
+	def write(data: str, interval: float) -> None:
+		"""Вводит текст"""
+		pg.write(data, interval=interval)
 
+	@staticmethod
+	def press(key: str) -> None:
+		"""Эмулирует нажатие кнопки"""
+		pg.press(key)
 
+	@staticmethod
+	def hotkey(*keys) -> None:
+		"""Эмуляция нажатия хоткея"""
+		pg.hotkey(*keys)

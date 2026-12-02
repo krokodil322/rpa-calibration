@@ -20,16 +20,27 @@ class ActionNames(StrEnum):
 	LEFT_MOUSE_CLICK = "left-mouse-click"
 	RIGHT_MOUSE_CLICK = "right-mouse-click"
 	EXE_START = "exe-start"
+	EXE_STOP = "exe-stop"
 	CHANGE_WINDOW_EXE_SIZE = "change-window-exe-size"
 	MOUSE_SCROLL = "mouse-scroll"
 	TIMEOUT = "timeout"
+	WRITE_DATA = "write-data"
+	PRESS_KEYS = "press-keys"
+	PRESS_HOTKEY = "press-hotkey"
+	AWAIT_USER = "await-user"
+	AWAIT_CLICK_KEY_KEYBOARD = "await-click-key-keyboard"
 
 
 class ActionGroupNames(StrEnum):
 	"""Имена групп дейсвтий"""
 	MODE_BUS_START = "mode-bus-start"
+	SET_PROGRAMMING_MODE = "set-programming-mode"
+	SET_ZERO_TEMPERATURE = "set-zero-temperature"
 
 
-# название сценария(нет смысла плодить класс пока что)
-RPA_CALIBRATION = "rpa-calibration"
+
+class ScenarioNames(StrEnum):
+	"""Имена сценариев"""
+	CALIBRATION_PLATE = "calibration-plate"
+
 

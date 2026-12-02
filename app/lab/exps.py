@@ -50,9 +50,9 @@ if __name__ == "__main__":
 	# 	exe_name=ExeNames.PICKIT3_WINDOW_NAME,	
 	# )
 
-	# print(*get_cursor_coords())
+	print(*get_cursor_coords())
 
-	print_all_windows_exe_titles()
+	# print_all_windows_exe_titles()
 
 
 

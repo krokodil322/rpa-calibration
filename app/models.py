@@ -1,11 +1,13 @@
+from __future__ import annotations
+
 from app.constants.spacenames import ActionNames
+from app.constants.exceptions import AssertionError
 from app.core.exe_starter import ExeStarter
 from app.core.mouse_controller import MouseController
 from app.core.window_controller import WindowController
 from app.core.user_handler import UserHandler
+from app.core.clipboard_handler import Clipboard
 from app.utils.logger import Logger
-
-from __future__ import annotations
 
 from subprocess import Popen
 from dataclasses import dataclass, field
@@ -76,6 +78,7 @@ class ExecutionContext:
 	mouse_controller: MouseController
 	window_controller: WindowController
 	user_handler: UserHandler
+	clipboard: Clipboard
 	logger: Logger
 
 	# объект для обмена данными между шагами
@@ -295,6 +298,35 @@ class ExeStopAction(Action):
 
 
 @dataclass(slots=True)
+class AssertClipboardDataAction(Action):
+	"""
+	Сверяет данные из буфера обмена с assertion_value.
+
+	У этой модели есть assertion_value.
+	По этому полю производится сопоставление
+	данных из буфера обмена с ожидаемым результатом.
+
+	Если данные совпали запускается следующее действие.
+	Если не совпали, то обрабатываем данную ситуацию.
+	"""
+	assertion_value: str
+	title: str = ActionNames.COPY_VALUE
+
+	def execute(self, ctx: ExecutionContext) -> None:
+		value: str | None = ctx.clipboard.get_data()
+
+		if value != self.assertion_value:
+			raise AssertionError((
+				"Ожидаемый результат не совпал с полученными данными\n"
+				f"assertion_value: {self.assertion_value}\n"
+				f"getted_value: {value}"
+			))
+
+	def values(self) -> tuple[str]:
+		return self.assertion_value, 
+
+
+@dataclass(slots=True)
 class ActionGroup:
 	"""
 	Отвечает за хранение действий.
@@ -333,8 +365,15 @@ class RepeaterActionGroup:
 	эту ссылку в action_groups сценария столько раз сколько указано
 	в repeat в нужное место.
 	"""
+	id: uuid.UUID = field(init=False)
 	action_groups: tuple[ActionGroup, ...]
 	repeat: int
+
+	def __post_init__(self) -> None:
+		self.id = uuid.uuid4()
+
+	def __iter__(self) -> Generator[ActionGroup, None, None]:
+		yield from self.action_groups
 
 
 @dataclass(slots=True)
@@ -362,7 +401,7 @@ class Scenario:
 	"""
 	id: str
 	title: str
-	action_groups: tuple[ActionGroup, ...]
+	action_groups: tuple[ActionGroup | RepeaterActionGroup, ...]
 
 	def __iter__(self) -> Generator[ActionGroup, None, None]:
 		yield from self.action_groups

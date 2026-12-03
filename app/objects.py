@@ -13,8 +13,10 @@ from app.models import (
 	ExeStopAction,
 	WriteDataAction,
 	AwaitUserAction,
+	AssertClipboardDataAction,
 	ActionGroup,
-	RepeaterActionGroup,
+	SequentalRepeaterActionGroup,
+	RoundRobinRepeaterActionGroup,
 	Scenario,
 )
 from app.constants.spacenames import (
@@ -55,8 +57,7 @@ MODE_BUS_STOP = ActionGroup(
 	id=uuid.uuid4(),
 	title=ActionGroupNames.MODE_BUS_STOP,
 	actions=(
-		# выключаем mode bus после этого
-		ExeStopAction(exe_name=ExeNames.MODE_BUS_WINDOW_NAME)
+		ExeStopAction(exe_name=ExeNames.MODE_BUS_WINDOW_NAME),
 	)
 )
 
@@ -77,6 +78,14 @@ SET_PROGRAMMING_MODE = ActionGroup(
 		# нажатие на кнопку "опрос"
 		MouseMoveAction(x=921, y=216),
 		LeftMouseClickAction(),
+
+		# проверяем, что есть контакт с платой
+		# просто кликаем и копируем в БО версию прошивки
+		# так как именно этот показатель стабилен
+		MouseMoveAction(x=420, y=203),
+		LeftMouseClickAction(),
+		PressHotkeyAction(keys=("ctrl", "c")),
+		AssertClipboardDataAction(assertion_value="0.0"),
 		# ------------------------------------------------------------
 
 		# ВВОД РЕГИСТРОВ 255, 319, 310
@@ -258,10 +267,15 @@ RPA_CALIBRATION_SCENARIO = Scenario(
 	id=uuid.uuid4(),
 	title=ScenarioNames.CALIBRATION_PLATE,
 	action_groups=(
-		MODE_BUS_START,
-		SET_PROGRAMMING_MODE,
-		SET_ZERO_TEMPERATURE,
-		MODE_BUS_STOP,
+		RoundRobinRepeaterActionGroup(
+			repeat=12,
+			action_groups=(
+				MODE_BUS_START,
+				SET_PROGRAMMING_MODE,
+				SET_ZERO_TEMPERATURE,
+				MODE_BUS_STOP,
+			),
+		),
 	)
 )
 

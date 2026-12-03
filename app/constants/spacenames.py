@@ -29,6 +29,7 @@ class ActionNames(StrEnum):
 	PRESS_HOTKEY = "press-hotkey"
 	AWAIT_USER = "await-user"
 	AWAIT_CLICK_KEY_KEYBOARD = "await-click-key-keyboard"
+	COPY_VALUE = "copy-value"
 
 
 class ActionGroupNames(StrEnum):

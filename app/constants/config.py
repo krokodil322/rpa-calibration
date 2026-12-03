@@ -21,5 +21,8 @@ TIMEOUT_AFTER_INJECT_REGISTER: int | float = 0.2
 # будет выполнен kill.
 TIMEOUT_AFTER_TERMINATE_EXE: int | float = 2.0
 
-
+# кол-во попыток перевыполнения неудачного действия.
+# пока что, единственное действие, неудачу которого можно зафиксировать,
+# это AssertClipboardDataAction который сравнивает данные.
+MAX_RETRIES_ACTION = 1
 

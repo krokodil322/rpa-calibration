@@ -5,6 +5,8 @@ from app.core.window_controller import WindowController
 from app.core.user_handler import UserHandler
 from app.utils.logger import Logger
 
+from __future__ import annotations
+
 from subprocess import Popen
 from dataclasses import dataclass, field
 from collections.abc import Generator
@@ -110,7 +112,7 @@ class LeftMouseClickAction(Action):
 
 
 @dataclass(slots=True)
-class RightMouseClickAction:
+class RightMouseClickAction(Action):
 	"""
 	Правый клик мыши
 	x, y - координаты где нужно сделать правый клик мыши.
@@ -127,7 +129,7 @@ class RightMouseClickAction:
 
 
 @dataclass(slots=True)
-class MouseMoveAction:
+class MouseMoveAction(Action):
 	"""
 	Перемещение курсора мыши
 	x, y - координаты куда переместится курсор мыши.
@@ -144,7 +146,7 @@ class MouseMoveAction:
 
 
 @dataclass(slots=True)
-class MouseScrollAction:
+class MouseScrollAction(Action):
 	"""
 	Движение колесиком мыши
 	value - числовое значение на которое следует прокрутить колесиком мыши.
@@ -160,7 +162,7 @@ class MouseScrollAction:
 
 
 @dataclass(slots=True)
-class WindowMoveAction:
+class WindowMoveAction(Action):
 	"""
 	Переместить окно программы
 	x, y - координаты пикселей куда нужно переместить окно.
@@ -184,7 +186,7 @@ class WindowMoveAction:
 
 
 @dataclass(slots=True)
-class ChangeWindowSizeAction:
+class ChangeWindowSizeAction(Action):
 	row_size: int
 	col_size: int
 	title: str = ActionNames.CHANGE_WINDOW_EXE_SIZE
@@ -203,7 +205,7 @@ class ChangeWindowSizeAction:
 
 
 @dataclass(slots=True)
-class WriteDataAction:
+class WriteDataAction(Action):
 	data: str
 	interval: float = field(default=0.05)
 	title: str = ActionNames.WRITE_DATA
@@ -218,7 +220,7 @@ class WriteDataAction:
 		return self.data, self.interval
 
 @dataclass(slots=True)
-class PressKeyAction:
+class PressKeyAction(Action):
 	key: str
 	title: str = ActionNames.PRESS_KEYS
 
@@ -230,7 +232,7 @@ class PressKeyAction:
 
 
 @dataclass(slots=True)
-class PressHotkeyAction:
+class PressHotkeyAction(Action):
 	keys: tuple[str, ...]
 	title: str = ActionNames.PRESS_HOTKEY
 
@@ -242,7 +244,7 @@ class PressHotkeyAction:
 
 
 @dataclass(slots=True)
-class AwaitUserAction:
+class AwaitUserAction(Action):
 	title: str = ActionNames.AWAIT_USER
 
 	# потенциально, тут лучше реализовать ожидамый тип и значение команды
@@ -257,7 +259,7 @@ class AwaitUserAction:
 
 
 @dataclass(slots=True)
-class ExeStartAction:
+class ExeStartAction(Action):
 	"""
 	Запустить экзешник
 	В качестве передаваемых значений exe_name
@@ -281,7 +283,7 @@ class ExeStartAction:
 
 
 @dataclass(slots=True)
-class ExeStopAction:
+class ExeStopAction(Action):
 	exe_name: str
 	title: str = ActionNames.EXE_STOP
 
@@ -304,6 +306,51 @@ class ActionGroup:
 
 	def __iter__(self) -> Generator[Action, None, None]:
 		yield from self.actions
+
+
+@dataclass(slots=True)
+class RepeaterActionGroup:
+	"""
+	Данная модель предназначена для удобства написания сценария.
+	Она позволяет многократно повторять исполнение одной и той же
+	группы(либо групп) действий, где кол-во повторений равно repeat.
+
+	Группу можно вставить не одну, а несколько и тогда они
+	будут исполняться спецефическим образом. Режим прохода
+	по группам действий зависит от режима.
+
+	Режим определятся через указанный в сценарии класс.
+	Всего есть 2 режима:
+	1) SequentalRepeaterActionGroup
+	2) RoundRobinRepeaterActionGroup
+
+	На практике: У тебя 12 плат, ты же не будешь через CTRL+C
+	прописывать одни и те же группы действий 12 раз? 
+	Это лишнее...
+
+	ScenarioRunner сам понимает, что с данным объеком делать.
+	Он просто берет указанную ссылку на action_group и дублирует
+	эту ссылку в action_groups сценария столько раз сколько указано
+	в repeat в нужное место.
+	"""
+	action_groups: tuple[ActionGroup, ...]
+	repeat: int
+
+
+@dataclass(slots=True)
+class SequentalRepeaterActionGroup(RepeaterActionGroup):
+	"""
+	Выгрузить всё из первого ящика, потом из второго,
+	потом из 3-го и так до конца, пока из всех ящиков
+	не будет извлечено.
+	"""
+	pass
+
+
+@dataclass(slots=True)
+class RoundRobinRepeaterActionGroup(RepeaterActionGroup):
+	"""Брать по одному элементу из каждого ящика по кругу"""
+	pass
 
 
 @dataclass(slots=True)

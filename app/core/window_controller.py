@@ -35,9 +35,9 @@ class WindowController:
 		то выдает ошибку - ValueError.
 		"""
 		self._verify_window_name(name)
-		window: Win32Window | None = gw.getWindowsWithTitle(name)
+		window: list[Win32Window] = gw.getWindowsWithTitle(name)
 		
-		if window is None:
+		if not window:
 			raise ValueError(
 				"method getWindowsWithTitle returned None..."
 			)

@@ -34,6 +34,7 @@ class ActionNames(StrEnum):
 class ActionGroupNames(StrEnum):
 	"""Имена групп дейсвтий"""
 	MODE_BUS_START = "mode-bus-start"
+	MODE_BUS_STOP = "mode-bus-stop"
 	SET_PROGRAMMING_MODE = "set-programming-mode"
 	SET_ZERO_TEMPERATURE = "set-zero-temperature"
 

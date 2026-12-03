@@ -14,6 +14,7 @@ from app.models import (
 	WriteDataAction,
 	AwaitUserAction,
 	ActionGroup,
+	RepeaterActionGroup,
 	Scenario,
 )
 from app.constants.spacenames import (
@@ -29,6 +30,9 @@ from app.constants.config import (
 
 import uuid
 
+
+# Группы действий
+# -------------------------------------------------------------------
 
 MODE_BUS_START = ActionGroup(
 	id=uuid.uuid4(),
@@ -47,6 +51,14 @@ MODE_BUS_START = ActionGroup(
 	)
 )
 
+MODE_BUS_STOP = ActionGroup(
+	id=uuid.uuid4(),
+	title=ActionGroupNames.MODE_BUS_STOP,
+	actions=(
+		# выключаем mode bus после этого
+		ExeStopAction(exe_name=ExeNames.MODE_BUS_WINDOW_NAME)
+	)
+)
 
 SET_PROGRAMMING_MODE = ActionGroup(
 	id=uuid.uuid4(),
@@ -232,13 +244,15 @@ SET_ZERO_TEMPERATURE = ActionGroup(
 		# ожидаем обратной связи от юзера
 		# что он вставил провода в пины от магазина сопротивлений
 		AwaitClickKeyboard(key="ctrl"),
-
-		# выключаем mode bus после этого
-		ExeStopAction(exe_name=ExeNames.MODE_BUS_WINDOW_NAME)
 		# ------------------------------------------------------------
 	)
 )
 
+# -------------------------------------------------------------------
+
+
+# Сценарии
+# -------------------------------------------------------------------
 
 RPA_CALIBRATION_SCENARIO = Scenario(
 	id=uuid.uuid4(),
@@ -247,5 +261,8 @@ RPA_CALIBRATION_SCENARIO = Scenario(
 		MODE_BUS_START,
 		SET_PROGRAMMING_MODE,
 		SET_ZERO_TEMPERATURE,
+		MODE_BUS_STOP,
 	)
 )
+
+# -------------------------------------------------------------------

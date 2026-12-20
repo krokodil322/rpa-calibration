@@ -29,8 +29,22 @@ class ActionNames(StrEnum):
 	PRESS_HOTKEY = "press-hotkey"
 	AWAIT_USER = "await-user"
 	AWAIT_CLICK_KEY_KEYBOARD = "await-click-key-keyboard"
-	COPY_VALUE = "copy-value"
+	COPY_AND_ASSERT_VALUE = "copy-and-assert-value"
 
+
+class SubgroupNames(StrEnum):
+	OPEN_TAB_TEMPERATURE = "open-tab-temperature"
+	HIGHLIGHT_ALL_REGISTER = "highlight-all-register"
+	PRESS_BTN_SURVEY = "press-btn-survey"
+	PRESS_BTN_WRITE = "press-btn-write"
+	PRESS_BTN_READ = "press-btn-read"
+	CHECK_CONNECT_WITH_PLATE = "check-connect-with-plate"
+	CLICK_FIELD_REGISTER_ADDRESS = "click-field-register-address"
+	CLICK_FIELD_VALUE = "click-field-value"
+	CLEAR_FIELD = "clear-field"
+	COPY_FIELD_INTO_CLIPBOARD = "copy-field-into-clipboard"
+	REMOVE_HIGHTLIGHT_ALL_REGISTER = "remove-highlight-all-register"
+	OFF_WARNING_MODAL = "off-warning-modal"
 
 class ActionGroupNames(StrEnum):
 	"""Имена групп дейсвтий"""

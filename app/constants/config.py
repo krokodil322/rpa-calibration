@@ -26,3 +26,18 @@ TIMEOUT_AFTER_TERMINATE_EXE: int | float = 2.0
 # это AssertClipboardDataAction который сравнивает данные.
 MAX_RETRIES_ACTION = 1
 
+
+"""
+Клавиша на которую нажимает юзер когда проверил
+результат выполнения действия.
+"""
+NEXT_EVENT_KEYBIND = "ctrl"
+
+"""
+Клавиша которую запрашивает нажать программа у юзера
+в интерактивном режиме чтобы начать действие.
+"""
+NEXT_EVENT_KEYBIND_IN_INTERACTIVE_MODE = "f1"
+
+
+

@@ -245,22 +245,6 @@ class PressHotkeyAction(Action):
 	def values(self) -> tuple[str, ...]:
 		return self.keys
 
-
-@dataclass(slots=True)
-class AwaitUserAction(Action):
-	title: str = ActionNames.AWAIT_USER
-
-	# потенциально, тут лучше реализовать ожидамый тип и значение команды
-	# сейчас команда - это строка "ok" захардкоженая в классе UserHandler.
-
-	def execute(self, ctx: ExecutionContext) -> None:
-		ctx.user_handler.await_user()
-
-	def values(self) -> None:
-		"""Заглушка для полиморфизма"""
-		return None
-
-
 @dataclass(slots=True)
 class ExeStartAction(Action):
 	"""
@@ -310,7 +294,7 @@ class AssertClipboardDataAction(Action):
 	Если не совпали, то обрабатываем данную ситуацию.
 	"""
 	assertion_value: str
-	title: str = ActionNames.COPY_VALUE
+	title: str = ActionNames.COPY_AND_ASSERT_VALUE
 
 	def execute(self, ctx: ExecutionContext) -> None:
 		value: str | None = ctx.clipboard.get_data()
@@ -327,6 +311,25 @@ class AssertClipboardDataAction(Action):
 
 
 @dataclass(slots=True)
+class Subgroup:
+	"""
+	Объекты данного класса ниже по уровню, чем ActionGroup.
+	То есть они могут быть элементами ActionGroup, но
+	выше, чем отдельный объект Action, ибо Subgroup
+	содержит в себе объекты Action.
+	"""
+	id: uuid.UUID = field(init=False)
+	title: str
+	actions: tuple[Action, ...]
+
+	def __post_init__(self) -> None:
+		self.id = uuid.uuid4()
+
+	def __iter__(self) -> Generator[Action, None, None]:
+		yield from self.actions
+
+
+@dataclass(slots=True)
 class ActionGroup:
 	"""
 	Отвечает за хранение действий.
@@ -334,7 +337,7 @@ class ActionGroup:
 	"""
 	id: str
 	title: str
-	actions: tuple[Action, ...]
+	actions: tuple[Action | Subgroup, ...]
 
 	def __iter__(self) -> Generator[Action, None, None]:
 		yield from self.actions

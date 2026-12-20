@@ -15,6 +15,6 @@ class Mode(Flag):
 	"""
 	NULL = auto()
 	INTERACTIVE = auto()
-
+	
 
 

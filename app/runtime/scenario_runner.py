@@ -22,20 +22,17 @@ from app.models import (
 )
 from app.utils.logger import Logger
 from app.constants.flags import Mode
+from app.runtime.executor import Executor
 
 from typing import Any
 from subprocess import Popen
 from time import sleep
 
 from pygetwindow import Win32Window
+import threading
 
 
 class ScenarioRunner:
-	# данное действие выполняется для каждого шага, если запущен
-	# интерактивный режим через флаг Mode.INTERACTIVE
-	AWAITING_ACTION_IN_INTERACTIVE_MODE = \
-		AwaitClickKeyboard(key=NEXT_EVENT_KEYBIND_IN_INTERACTIVE_MODE)
-
 	def __init__(self, scenario: Scenario, flags: Mode) -> None:
 		self.scenario = scenario
 		self._flatten_scenario()
@@ -50,6 +47,19 @@ class ScenarioRunner:
 			clipboard=Clipboard(),
 			logger=Logger()
 		)
+
+		self.executor = Executor(
+			ctx=self.ctx,
+			flags=self.flags
+		)
+
+		"""
+		Отвечают за управление потоками. Ими нужно управлять, ибо
+		нужно одновременно выполнять сценарий и отслеживать нажатия
+		клавиш от пользователя.
+		"""
+		self._pause_event = threading.Event()
+		self._threading_lock = threading.Lock()
 
 	@staticmethod
 	def _print_scenario_titles(action_groups: list[ActionGroup]) -> None:
@@ -95,59 +105,5 @@ class ScenarioRunner:
 
 		self.scenario.action_groups = action_groups
 
-	def _execute(self, action: Action) -> None:
-		self.ctx.actions_storage.current_action = action
-
-		# есть 2 условия при котором действие проходит через 
-		# интерактивный режим: 1) Флаг интерактивного режима включен.
-		# 2) объект действия не является объектом Timeout.
-		is_start_interactive_mode = (
-			self.flags & Mode.INTERACTIVE == Mode.INTERACTIVE,
-			not isinstance(action, Timeout)
-		)
-
-		if all(is_start_interactive_mode):
-			self.AWAITING_ACTION_IN_INTERACTIVE_MODE.execute(ctx=self.ctx)
-
-		# проект сейчас находится в состоянии когда рестарты бессмысленны
-		# поэтому код ниже пока скорее несет характер демонстрации
-		retry = 0
-		while retry < MAX_RETRIES_ACTION:
-			try:
-				action.execute(ctx=self.ctx) 
-				return None
-			except AssertionError as error:
-				retry += 1
-
-			self.ctx.logger.warning(f"{action.title} неудачная попытка, запускаем повтор")
-
-		if retry == MAX_RETRIES_ACTION:
-			return None
-		
-		elif retry > MAX_RETRIES_ACTION:
-			self.ctx.logger.failure((
-				f"Повторная попытка {action.title} не удалась! Лимит повторов исчерпан: "
-				f"{retry}/{MAX_RETRIES_ACTION}"
-			))
-			raise MaxRetriesLimitExceeded()
-
 	def run(self) -> None:
-		for group_id, group in enumerate(self.scenario, 1):
-			for action_id, item in enumerate(group, 1):
-				
-				# если подгруппа - итерируемся по ней
-				if isinstance(item, Subgroup):
-					subgroup = item
-					
-					for action in subgroup:
-						self._execute(action)
-
-				# если сразу action - вызываем
-				elif isinstance(item, Action):
-					action = item
-					self._execute(action)
-
-				else:
-					raise TypeError((
-						f"item типа {type(item)}. Такой тип объектов не обрабатывается."
-					))
+		self.executor.run(scenario=self.scenario)

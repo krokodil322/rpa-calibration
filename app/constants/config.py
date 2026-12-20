@@ -39,5 +39,14 @@ NEXT_EVENT_KEYBIND = "ctrl"
 """
 NEXT_EVENT_KEYBIND_IN_INTERACTIVE_MODE = "f1"
 
+# остановить сценарий
+STOP_SCENARIO_HOTKEY = "ctrl+alt+s"
 
+# продолжить сценарий
+CONTINUE_SCENARIO_HOTKEY = "ctrl+alt+c"
 
+# выполнить предыдущее действие
+UNDO_HOTKEY = "alt+z"
+
+# вернуться из UNDO(вернуть обратно как было)
+REDO_HOTKEY = "alt+y"

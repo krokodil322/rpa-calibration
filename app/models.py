@@ -27,8 +27,16 @@ class Action:
 	"""
 	# идентификатор действия, нужен для истории
 	id: uuid.UUID = field(init=False)
-	# ожидаемый результат действия
-	expected_result: Any = field(default=None)
+
+	# ссылка на дедушку(action_group)
+	grand_parent: "ActionGroup | None" = field(default=None)
+	# ссылка на родителя(subgroup)
+	parent: "Subgroup | None" = field(default=None)
+
+	# ссылка на предыдущий объект
+	prev: Action | None = field(default=None)
+	# ссылка на следующий объект
+	next: Action | None = field(default=None)
 
 	def __post_init__(self) -> None:
 		"""Генерирует uuid для каждого объекта действия"""
@@ -406,8 +414,93 @@ class Scenario:
 	title: str
 	action_groups: tuple[ActionGroup | RepeaterActionGroup, ...]
 
+	def __init__(self) -> None:
+		self._tile_scenario()
+		self._build_links()
+
 	def __iter__(self) -> Generator[ActionGroup, None, None]:
 		yield from self.action_groups
+
+	def tree_iter(self) -> Action:
+		for agrp in self:
+			for item in agrp:
+				if isinstance(item, Subgroup):
+					yield from item
+				elif isinstance(item, Action):
+					yield item				
+
+	def _tile_scenario(self) -> None:
+		"""
+		Мутабельный метод который дублирует
+		action_groups, если в аргумент action_group
+		были переданы наследники RepeaterActionGroup.
+	
+		Примерная логика работы:	
+			RoundRobinRepeaterActionGroup:
+				(1, 2, 3) -> (1, 2, 3, 1, 2, 3, 1, 2, 3)
+			SequentalRepeaterActionGroup:
+				(1, 2, 3) -> (1, 1, 1, 2, 2, 2, 3, 3, 3)
+
+		Результат запихивает в свой же атрибут action_group
+		перетирая при этом старое значение.
+		"""
+		action_groups: list[ActionGroup] = []
+
+		for obj in self.scenario:
+			
+			if isinstance(obj, RoundRobinRepeaterActionGroup):
+				action_groups.extend(list(obj) * obj.repeat)
+			
+			elif isinstance(obj, SequentalRepeaterActionGroup):
+				action_groups.extend(
+					ag 
+					for ag in obj 
+					for _ in range(obj.repeat)
+				)
+			
+			elif isinstance(obj, ActionGroup):
+				action_groups.append(obj)
+
+		self.action_groups = action_groups
+
+	def _appoint_links(
+		grand_parent: ActionGroup,
+		parent: Subgroup | None,
+		prev_action: Action | None,
+		action: Action
+	) -> None:
+		if prev_action is not None:
+			prev_action.next = action
+
+		action.grand_parent = agrp
+		action.parent = parent
+		action.prev = prev_action
+
+	def _build_links(self) -> None:
+		prev_action: Action | None = None
+
+		for agrp in self:
+			for item in agrp:
+				if isinstance(item, Subgroup):
+					for action in item:
+						self._appoint_links(
+							grand_parent=agrp,
+							parent=item,
+							prev_action=prev_action,
+							action=action
+						)
+						prev_action = action 
+
+				elif isinstance(item, Action):
+					self._appoint_links(
+						grand_parent=agrp,
+						parent=None,
+						prev_action=prev_action,
+						action=action
+					)
+					prev_action = action
+
+
 
 
 @dataclass(slots=True)
